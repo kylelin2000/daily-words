@@ -41,7 +41,7 @@ button {
 button.line { background: none; color: var(--btn); border: 2px solid; }
 button.small { width: auto; min-height: 44px; padding: 0 20px; border-radius: 12px; font-size: 1rem; }
 button.text { width: auto; min-height: 44px; padding: 0 8px; background: none; color: var(--muted); font-size: .875rem; font-weight: 400; }
-button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
 #show, .rate button { min-height: 60px; }  /* 兩排按鈕一樣高，看答案時上面的字不跳動 */
 .rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .rate button { padding: 0 2px; font-size: 1rem; line-height: 1.4; }
@@ -52,9 +52,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 .sentence { font-size: 1.25rem; }
 .sentence b { color: var(--key); }
 .say { align-self: center; }
+.say:disabled { border: 0; color: var(--muted); }
 .answer { min-height: 10em; }  /* 先留好位置，看答案時上面的字不跳動 */
 .meaning { font-size: 1.5rem; font-weight: 700; }
 .answer a { display: inline-block; padding: 10px 8px; color: var(--btn); font-size: .875rem; }
+details { margin-top: 12px; border-top: 1px solid var(--line); }
+summary { padding: 12px 0; color: var(--btn); font-size: .875rem; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.chips button { width: auto; min-height: 44px; padding: 0 14px; border-width: 1px; border-radius: 12px; font-size: 1rem; font-weight: 400; }
 .version { margin-top: 12px; font-size: .75rem; text-align: center; color: var(--muted); }
 .version a { color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -70,6 +75,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 <div id="ask" hidden><button type="button" class="line small" id="copy"></button><p class="muted" id="copied" role="status"></p></div>
 </div>
 <button type="button" id="go">開始</button>
+<details id="known" hidden>
+<summary></summary>
+<p class="muted" role="status"></p>
+<div class="chips" lang="en"></div>
+<button type="button" class="line small" id="reset">全部重來</button>
+</details>
 <p class="version">進度只留在這個瀏覽器裡，清除瀏覽器資料或換手機，就會從頭開始。<br>字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
 </section>
 
@@ -78,7 +89,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 <div class="middle">
 <h2 class="word" lang="en" tabindex="-1"></h2>
 <p class="sentence" lang="en"></p>
-<button type="button" class="line small say">🔊 念一次</button>
+<button type="button" class="line small say" aria-label="念一次"></button>
 <div class="answer" aria-live="polite"></div>
 </div>
 <button type="button" id="show">看答案</button>
@@ -89,15 +100,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 
 </main>
 
-<script src="words.js?v=3"></script>  <!-- 改字表時把數字加一，手機才不會讀到舊的 -->
+<script src="words.js?v=4"></script>  <!-- 改字表時把數字加一，手機才不會讀到舊的 -->
 <!-- 純資料與計算，不碰畫面；test.mjs 會直接取出這一段來測 -->
 <script id="logic">
 const NEW = 20, REVIEWS = 40;  // 一天幾個新字、一次最多複習幾個
 const STEPS = [1, 3, 7, 14, 30, 90], LAST = STEPS.length - 1, LEARNED = STEPS.length;  // 隔幾天再出現；走完就算學會
 const [FORGOT, HARD, GOOD, EASY] = [0, 1, 2, 3];  // 四個按鈕
 const WORDS = TEXTS.split('\n').filter(Boolean).map(row => {
-  const [word, kind, meaning, sentence, chinese] = row.split('|');
-  return { word, kind, meaning, sentence, chinese };
+  const [word, kind, meaning, sentence, chinese, sound] = row.split('|');
+  return { word, kind, meaning, sentence, chinese, sound };
 });
 const BY_WORD = new Map(WORDS.map(w => [w.word, w]));
 
@@ -138,6 +149,8 @@ function when(old, level) {
   const [step, days] = answer(old, level, 0);
   return step === LEARNED ? '不再出現' : days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天後`;
 }
+// 很熟的字：已經隔到 90 天，或不再出現
+const known = state => Object.keys(state.words).filter(w => state.words[w][0] >= LAST).sort((a, b) => a.localeCompare(b, 'en'));
 const askAI = list => `我正在學這些英文單字：${list.join(', ')}
 
 請用這些字寫一篇簡單的英文短文，內容貼近日常生活，每個字至少出現一次並標成粗體。
@@ -180,8 +193,11 @@ const goTo = id => {
 
 function home() {
   read();
-  const { due, fresh, unseen } = plan(state, today()), more = !due.length && !fresh;
   goTo('start');
+  show();
+}
+function show() {
+  const { due, fresh, unseen } = plan(state, today()), more = !due.length && !fresh;
   $('#today').textContent = !canSave ? '這個瀏覽器無法保存進度'
     : due.length && fresh ? `複習 ${due.length} 個，新字 ${fresh} 個`
     : due.length ? `先複習 ${due.length} 個` : fresh ? `新字 ${fresh} 個` : unseen ? '今天完成了' : '所有的字都看過了';
@@ -192,7 +208,31 @@ function home() {
   $('#go').textContent = more ? `再學 ${Math.min(NEW, unseen)} 個` : '開始';
   $('#go').hidden = more && !unseen;
   $('#go').classList.toggle('line', more);
+  const list = known(state);
+  $('#known').hidden = !list.length;
+  $('#known summary').textContent = `很熟的字（${list.length.toLocaleString()}）`;
+  $('#known p').textContent = '點一下，今天就會再考這個字。';
+  $('.chips').replaceChildren(...list.map(word => Object.assign(document.createElement('button'), { type: 'button', className: 'line', textContent: word })));
 }
+$('.chips').addEventListener('click', e => {
+  const word = e.target.closest('button')?.textContent;
+  if (!word || locked()) return;
+  read();
+  state.words[word] = [0, today()];
+  write();
+  show();
+  $('#known p').textContent = `今天會再考 ${word}。`;
+  $('#known summary').focus({ preventScroll: true });
+});
+$('#reset').addEventListener('click', () => {
+  if (locked()) return;
+  read();
+  const list = known(state);
+  if (!confirm(`這 ${list.length.toLocaleString()} 個字會變回沒看過，之後再隨機出現。確定要全部重來嗎？`)) return;
+  for (const word of list) delete state.words[word];
+  write();
+  home();
+});
 $('#go').addEventListener('click', () => {
   if (locked()) return;
   read();
@@ -214,8 +254,9 @@ function next() {
     $('h1').focus({ preventScroll: true });
     return lock();
   }
-  const { word, sentence } = BY_WORD.get(queue[0]);
+  const { word, sentence, sound } = BY_WORD.get(queue[0]);
   $('.word').textContent = word;
+  $('.say').textContent = `${$('.say').disabled ? '' : '🔊 '}[${sound}]`;
   $('.word').style.setProperty('--n', word.length);  // 長的字縮小一點，才放得進一行
   const find = tail => sentence.search(new RegExp(`\\b${word}${tail}`, 'i')), exact = find('\\b');
   const at = exact < 0 ? find('') : exact, end = at + sentence.slice(at).match(/^[\w'-]+/)[0].length;
@@ -270,12 +311,12 @@ $('#copy').addEventListener('click', async () => {
   setTimeout(label, 2000);
 });
 
-// 朗讀：用瀏覽器內建的聲音，不支援就不顯示
+// 朗讀：用瀏覽器內建的聲音，不支援就只顯示音標
 if (window.speechSynthesis) $('.say').addEventListener('click', () => {
   const { word, sentence } = BY_WORD.get(queue[0]);
   speechSynthesis.cancel();
   speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(`${word}. ${sentence}`), { lang: 'en-US', rate: .9 }));
-}); else $('.say').hidden = true;
+}); else $('.say').disabled = true;
 
 // 隔天回到同一個頁面時，重新算今天要做的
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#start').hidden) home(); });

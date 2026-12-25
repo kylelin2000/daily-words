@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const logic = read('words.js') + read('index.html').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
-const names = 'NEW, REVIEWS, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, askAI, parse';
-const { NEW, REVIEWS, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, askAI, parse } =
+const names = 'NEW, REVIEWS, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, known, askAI, parse';
+const { NEW, REVIEWS, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, known, askAI, parse } =
   new Function(`${logic}; return { ${names} };`)();
 
-// 字表：不重複，五欄都有，例句裡真的有這個字，標點完整
+// 字表：不重複，六欄都有，例句裡真的有這個字，標點完整；音標只用 KK 符號，兩個音節以上剛好一個重音
 assert.equal(WORDS.length, 2809);
 assert.equal(new Set(WORDS.map(w => w.word)).size, WORDS.length);
 const KINDS = ['名詞', '動詞', '形容詞', '副詞', '代名詞', '介系詞', '連接詞', '限定詞', '數詞', '助動詞', '感嘆詞', '冠詞'];
@@ -19,8 +19,17 @@ for (const w of WORDS) {
   assert.match(w.sentence, /^[A-Z][\x20-\x7e]+[.?!]"?$/, w.word);
   assert.match(w.sentence, new RegExp(`\\b${w.word}`, 'i'), w.word);
   assert.ok(w.sentence.split(' ').length <= 12, w.word);
+  assert.match(w.sound, /^[ɑæʌəɔaɛɝɚeɪiʊuobdfghjklmnprstvwzðŋʃʒθˋˏ]+$/, w.word);
+  assert.doesNotMatch(w.sound, /[ˋˏ]$|a(?![ɪʊ])/, w.word);
+  const vowels = w.sound.match(/a[ɪʊ]|ɔɪ|[ɑæʌəɔɛɝɚeɪiʊuo]/g).length;
+  assert.equal(w.sound.split('ˋ').length - 1, vowels > 1 ? 1 : 0, w.word);
   assert.match(w.chinese, /[\u4e00-\u9fff].*[。？！」）]$/, w.word);
 }
+
+// 念法會隨意思改變的字，要和例句一致
+const sound = Object.fromEntries(WORDS.map(w => [w.word, w.sound]));
+for (const [w, k] of Object.entries({ live: 'lɪv', use: 'juz', close: 'kloz', read: 'rid', lead: 'lid', wind: 'wɪnd', tear: 'tɪr', wound: 'wund',
+  record: 'ˋrɛkɚd', minute: 'ˋmɪnɪt', object: 'ˋɑbdʒɪkt', present: 'ˋprɛzənt', desert: 'ˋdɛzɚt', excuse: 'ɪkˋskjuz', abuse: 'əˋbjus' })) assert.equal(sound[w], k, w);
 
 // 日期：同一天算同一個數字，跨月、跨年都連續
 assert.equal(dayOf(new Date(2026, 11, 31, 23, 59)) + 1, dayOf(new Date(2027, 0, 1, 0, 1)));
@@ -67,6 +76,14 @@ assert.ok(front > 1850 && front < 2150, String(front));
 // 學會的不再出現；全部看過就沒有新字
 for (const w of WORDS) s.words[w.word] = [LEARNED, 0];
 assert.deepEqual([dueWords(s, D + 999).length, plan(s, D + 999).fresh, draw(s, 20).length], [0, 0, 0]);
+
+// 很熟的字：隔到 90 天和不再出現的都列出來；點了今天就會再考
+const k = { ...empty(), words: { soft: [5, D + 90], hat: [LEARNED, 0], row: [4, D + 30], I: [-1, D] } };
+assert.deepEqual(known(k), ['hat', 'soft']);
+k.words.hat = [0, D];
+assert.deepEqual(known(k), ['soft']);
+assert.ok(dueWords(k, D).some(w => w.word === 'hat'));
+assert.equal(labels(k.words.hat), '今天 明天 3 天後 90 天後');
 
 // 模擬每天都用：兩成忘了、一成五有點難、兩成很熟。複習量不會失控，最後都學會
 const sim = empty();
