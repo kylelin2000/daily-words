@@ -5,22 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>每天學單字</title>
 <meta name="description" content="每天十分鐘，用間隔複習記住最常用的英文單字。免費，不用註冊，進度只留在你的手機裡。">
-<meta name="theme-color" content="#f7f7f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141c22" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234a5a9e'/%3E%3Cpath d='M9 23 16 8l7 15M11.5 18h9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#fff8f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1713" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233d6b45'/%3E%3Cpath d='M9 23 16 8l7 15M11.5 18h9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light dark;
-  --bg: #f7f7f3; --bg2: #ebecf5; --line: #b0b5c9; --fg: #22283a; --muted: #565d73;
-  --btn: #4a5a9e; --btn-fg: #fff;  /* 主色：夜空 */
+  --bg: #fff8f1; --line: #d3c5b0; --fg: #2b2a20; --muted: #655f50;  /* 奶油底 */
+  --btn: #3d6b45; --btn-fg: #fff;  /* 抹茶：可以點的地方 */
+  --key: #b5431d;  /* 柿子：只用在例句裡正在學的字 */
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #14171f; --bg2: #10142a; --line: #444c66; --fg: #eef0f5; --muted: #a9b0c4; --btn: #a9b8f0; --btn-fg: #141b3a; }
+  :root { --bg: #1b1713; --line: #50493d; --fg: #f3ede3; --muted: #bdb3a3; --btn: #9fcf9f; --btn-fg: #12261a; --key: #ffa27d; }
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 body {
-  background: linear-gradient(var(--bg), var(--bg2)) no-repeat var(--bg2); color: var(--fg);
+  background: var(--bg); color: var(--fg);
   font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; line-height: 1.6;
   position: relative; min-height: 100vh; min-height: 100svh; max-width: 480px; margin: 0 auto;
   display: flex; flex-direction: column;
@@ -54,7 +55,7 @@ button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus
 #sum { white-space: pre-line; }
 .word { font-size: min(2.75rem, 10vw); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .sentence { font-size: 1.25rem; }
-.sentence b { color: var(--btn); }
+.sentence b { color: var(--key); }
 .say { align-self: center; }
 .answer { min-height: 10em; }  /* 先留好位置，看答案時上面的字不跳動 */
 .meaning { font-size: 1.5rem; font-weight: 700; }
