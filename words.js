@@ -2251,7 +2251,7 @@ similarly|副詞|同樣地|The two sisters dress similarly.|那對姊妹穿著�
 behave|動詞|表現、守規矩|Please behave yourself.|請守規矩。
 loud|形容詞|大聲的|The music is too loud.|音樂太大聲了。
 dimension|名詞|尺寸；面向|What are the dimensions of the room?|房間的尺寸是多少？
-subsequent|形容詞|隨後的|The first test was hard. Subsequent tests were easier.|第一次考試很難，後來的比較簡單。
+subsequent|形容詞|隨後的|Subsequent tests were much easier.|後來的考試簡單多了。
 infection|名詞|感染|He has an ear infection.|他耳朵感染發炎。
 jacket|名詞|夾克|Take a jacket with you.|帶件夾克去。
 efficiency|名詞|效率|We need to improve our efficiency.|我們需要提升效率。
@@ -2549,7 +2549,7 @@ boom|名詞|繁榮、激增|There was a boom in online shopping.|網路購物曾
 tale|名詞|故事|It is a tale about a brave girl.|這是關於一個勇敢女孩的故事。
 democratic|形容詞|民主的|We live in a democratic country.|我們生活在民主國家。
 maintenance|名詞|維修、保養|The elevator is closed for maintenance.|電梯因維修暫停使用。
-consequently|副詞|因此|He overslept and consequently missed his flight.|他睡過頭，因此錯過班機。
+consequently|副詞|因此|He overslept and consequently was late.|他睡過頭，因此遲到了。
 pot|名詞|鍋子、壺|I made a pot of soup.|我煮了一鍋湯。
 cow|名詞|母牛|The cows are eating grass.|母牛在吃草。
 strengthen|動詞|加強|This exercise will strengthen your legs.|這個運動會強化你的腿部。

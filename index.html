@@ -20,6 +20,7 @@
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
+html { font-size: clamp(100%, min(5vw, 2.9svh), 125%); }  /* 螢幕越大字越大，小螢幕不縮小 */
 body {
   background: var(--bg); color: var(--fg);
   font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; line-height: 1.6;
@@ -47,7 +48,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 .rate small { display: block; font-size: .75rem; font-weight: 400; }
 .top { display: flex; justify-content: space-between; align-items: center; }
 #copied { margin-top: 8px; }
-.word { font-size: min(2.75rem, 10vw); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.word { font-size: min(2.75rem, 1.45 * min(100vw, 480px) / var(--n)); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .sentence { font-size: 1.25rem; }
 .sentence b { color: var(--key); }
 .say { align-self: center; }
@@ -88,7 +89,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 
 </main>
 
-<script src="words.js?v=2"></script>  <!-- 改字表時把數字加一，手機才不會讀到舊的 -->
+<script src="words.js?v=3"></script>  <!-- 改字表時把數字加一，手機才不會讀到舊的 -->
 <!-- 純資料與計算，不碰畫面；test.mjs 會直接取出這一段來測 -->
 <script id="logic">
 const NEW = 20, REVIEWS = 40;  // 一天幾個新字、一次最多複習幾個
@@ -215,6 +216,7 @@ function next() {
   }
   const { word, sentence } = BY_WORD.get(queue[0]);
   $('.word').textContent = word;
+  $('.word').style.setProperty('--n', word.length);  // 長的字縮小一點，才放得進一行
   const find = tail => sentence.search(new RegExp(`\\b${word}${tail}`, 'i')), exact = find('\\b');
   const at = exact < 0 ? find('') : exact, end = at + sentence.slice(at).match(/^[\w'-]+/)[0].length;
   $('.sentence').replaceChildren(sentence.slice(0, at), Object.assign(document.createElement('b'), { textContent: sentence.slice(at, end) }), sentence.slice(end));
