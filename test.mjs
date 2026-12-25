@@ -33,7 +33,7 @@ while (p?.[0] !== LEARNED) { const q = answer(p, GOOD, day); if (q[0] < LEARNED)
 assert.deepEqual(gaps, [3, 7, 14, 30, 90]);
 assert.deepEqual(p, [LEARNED, 0]);
 const labels = old => all.map(level => when(old, level)).join(' ');
-assert.equal(labels(undefined), '今天 明天 3 天後 90 天後');
+assert.equal(labels(undefined), '今天 明天 3 天後 不再出現');
 assert.equal(labels([-1, D]), '今天 明天 3 天後 90 天後');
 assert.equal(labels([0, D]), '今天 明天 3 天後 90 天後');
 assert.equal(labels([2, D]), '今天 7 天後 14 天後 90 天後');

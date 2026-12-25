@@ -45,10 +45,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 .rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .rate button { padding: 0 2px; font-size: 1rem; line-height: 1.4; }
 .rate small { display: block; font-size: .75rem; font-weight: 400; }
-.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-#undo { justify-self: start; }
-#stop { justify-self: end; }
-#sum { white-space: pre-line; }
+.top { display: flex; justify-content: space-between; align-items: center; }
+#copied { margin-top: 8px; }
 .word { font-size: min(2.75rem, 10vw); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .sentence { font-size: 1.25rem; }
 .sentence b { color: var(--key); }
@@ -68,13 +66,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 <div class="middle">
 <p class="count" id="today"></p>
 <p class="muted" id="seen"></p>
+<div id="ask" hidden><button type="button" class="line small" id="copy"></button><p class="muted" id="copied" role="status"></p></div>
 </div>
 <button type="button" id="go">開始</button>
 <p class="version">進度只留在這個瀏覽器裡，清除瀏覽器資料或換手機，就會從頭開始。<br>字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
 </section>
 
 <section id="card" hidden>
-<div class="top"><button type="button" class="text" id="undo">‹ 上一個</button><p class="muted" id="left"></p><button type="button" class="text" id="stop">先到這裡</button></div>
+<div class="top"><button type="button" class="text" id="undo">‹ 上一個</button><p class="muted" id="left"></p></div>
 <div class="middle">
 <h2 class="word" lang="en" tabindex="-1"></h2>
 <p class="sentence" lang="en"></p>
@@ -87,14 +86,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-of
 </div>
 </section>
 
-<section id="done" hidden>
-<h1 tabindex="-1">今天完成了</h1>
-<div class="middle">
-<p id="sum"></p>
-<div id="ask" hidden><button type="button" class="line small" id="copy">複製還不熟的字，拿去問 AI</button><p class="muted" id="copied" role="status" style="margin-top:8px"></p></div>
-</div>
-<button type="button" class="line" id="back">回到開始</button>
-</section>
 </main>
 
 <script src="words.js?v=2"></script>  <!-- 改字表時把數字加一，手機才不會讀到舊的 -->
@@ -135,11 +126,11 @@ function plan(state, today) {
   const left = Math.max(0, NEW - (state.day === today ? state.count : 0));
   return { due: due.slice(0, REVIEWS), waiting: due.length, fresh: due.length < REVIEWS ? Math.min(left, unseen) : 0, unseen };
 }
-// 按下按鈕之後，這個字的新進度。忘了：今天再考，之後當成新字；有點難：隔一樣久；記得：隔更久；很熟：直接隔 90 天
+// 按下按鈕之後，這個字的新進度。忘了：今天再考，之後當成新字；有點難：隔一樣久；記得：隔更久；很熟：直接隔 90 天，新字就不再出現
 function answer(old, level, today) {
   if (level === FORGOT) return [-1, today];
   const now = old && old[0] >= 0 ? old[0] : 0;
-  const step = level === HARD ? now : now === LAST ? LEARNED : level === EASY ? LAST : now + 1;
+  const step = level === HARD ? now : now === LAST || !old && level === EASY ? LEARNED : level === EASY ? LAST : now + 1;
   return [step, step < LEARNED ? today + STEPS[step] : 0];
 }
 function when(old, level) {
@@ -182,7 +173,7 @@ function write() {
 const lock = () => { lockedUntil = performance.now() + LOCK; };
 const locked = () => performance.now() < lockedUntil;
 const goTo = id => {
-  for (const s of ['start', 'card', 'done']) $('#' + s).hidden = s !== id;
+  for (const s of ['start', 'card']) $('#' + s).hidden = s !== id;
   scrollTo(0, 0);
 };
 
@@ -194,6 +185,9 @@ function home() {
     : due.length && fresh ? `複習 ${due.length} 個，新字 ${fresh} 個`
     : due.length ? `先複習 ${due.length} 個` : fresh ? `新字 ${fresh} 個` : unseen ? '今天完成了' : '所有的字都看過了';
   $('#seen').textContent = `看過 ${(WORDS.length - unseen).toLocaleString()} 個，共 ${WORDS.length.toLocaleString()} 個`;
+  $('#ask').hidden = !shaky().length;
+  $('#copied').textContent = '';
+  label();
   $('#go').textContent = more ? `再學 ${Math.min(NEW, unseen)} 個` : '開始';
   $('#go').hidden = more && !unseen;
   $('#go').classList.toggle('line', more);
@@ -214,7 +208,11 @@ $('#go').addEventListener('click', () => {
 });
 
 function next() {
-  if (!queue.length) return finish();
+  if (!queue.length) {
+    home();
+    $('h1').focus({ preventScroll: true });
+    return lock();
+  }
   const { word, sentence } = BY_WORD.get(queue[0]);
   $('.word').textContent = word;
   const find = tail => sentence.search(new RegExp(`\\b${word}${tail}`, 'i')), exact = find('\\b');
@@ -232,7 +230,7 @@ $('#show').addEventListener('click', () => {
   if (locked()) return;
   const { word, meaning, kind, chinese } = BY_WORD.get(queue[0]), [first, ...others] = meaning.split('；');
   $('.answer').innerHTML = `<p class="meaning">${first}</p><p class="muted">${kind}${others.length ? `　其他意思：${others.join('；')}` : ''}</p><p>${chinese}</p>
-<a href="https://www.oxfordlearnersdictionaries.com/search/english/?q=${word}" target="_blank" rel="noopener">看牛津字典的完整解釋 ↗</a>`;
+<a href="https://www.oxfordlearnersdictionaries.com/search/english/?q=${word}" target="_blank" rel="noopener">牛津字典 ↗</a>`;
   $('#show').hidden = true;
   $('#rate').hidden = false;
   document.querySelectorAll('.rate small').forEach((el, level) => { el.textContent = when(state.words[word], level); });
@@ -258,32 +256,16 @@ $('#undo').addEventListener('click', () => {
   write();
   next();
 });
-$('#stop').addEventListener('click', home);
 
 // 這一輪按過「忘了」或「有點難」的字
 const shaky = () => [...new Set(past.filter(p => p.level <= HARD).map(p => p.word))];
-function finish() {
-  const n = shaky().length, left = dueWords(state, today()).length;
-  goTo('done');
-  $('#sum').textContent = (n ? `有 ${n} 個字還不熟，會早一點再出現。` : '每個字都記得。') + (left ? `\n還有 ${left} 個要複習，可以再做一輪。` : '');
-  $('#ask').hidden = !n;
-  $('#copied').textContent = '';
-  $('#done h1').textContent = left ? '這一輪完成了' : '今天完成了';
-  $('#done h1').focus({ preventScroll: true });
-  lock();
-}
-$('#back').addEventListener('click', () => { if (!locked()) { home(); lock(); } });
-
-async function copyText(text, button) {
-  const label = button.dataset.label ??= button.textContent;
-  try { await navigator.clipboard.writeText(text); } catch { return false; }
-  button.textContent = '已複製';
-  setTimeout(() => { button.textContent = label; }, 2000);
-  return true;
-}
-$('#copy').addEventListener('click', async e => {
+const label = () => { $('#copy').textContent = `複製 ${shaky().length} 個還不熟的字，拿去問 AI`; };
+$('#copy').addEventListener('click', async () => {
   const text = askAI(shaky());
-  $('#copied').textContent = await copyText(text, e.target) ? '貼到 AI 就可以開始。' : text;  // 不能自動複製時，直接顯示文字
+  try { await navigator.clipboard.writeText(text); } catch { $('#copied').textContent = text; return; }  // 不能自動複製時，直接顯示文字
+  $('#copy').textContent = '已複製';
+  $('#copied').textContent = '貼到 AI 就可以開始。';
+  setTimeout(label, 2000);
 });
 
 // 朗讀：用瀏覽器內建的聲音，不支援就不顯示
