@@ -62,6 +62,7 @@ summary { padding: 12px 0; color: var(--btn); font-size: .875rem; cursor: pointe
 .chips button { width: auto; min-height: 44px; padding: 0 14px; border-width: 1px; border-radius: 12px; font-size: 1rem; font-weight: 400; }
 .version { margin-top: 12px; font-size: .75rem; text-align: center; color: var(--muted); }
 .version a { color: inherit; }
+.version button { width: auto; min-height: 0; margin: -10px 0; padding: 10px 4px; background: none; color: inherit; font-size: inherit; font-weight: 400; text-decoration: underline; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
 </head>
@@ -80,7 +81,7 @@ summary { padding: 12px 0; color: var(--btn); font-size: .875rem; cursor: pointe
 <p class="muted" role="status"></p>
 <div class="chips" lang="en"></div>
 </details>
-<p class="version">進度只留在這個瀏覽器裡，換手機就會從頭開始。<br>字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
+<p class="version">進度只留在這個瀏覽器裡，換手機就會從頭開始。<button type="button" id="clear">清空記錄</button><br>字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
 </section>
 
 <section id="card" hidden>
@@ -208,6 +209,7 @@ function show() {
   $('#go').textContent = more ? `再學 ${Math.min(NEW, unseen)} 個` : '開始';
   $('#go').hidden = more && !unseen;
   $('#go').classList.toggle('line', more);
+  $('#clear').hidden = unseen === WORDS.length;
   const list = known(state);
   $('#known').hidden = !list.length;
   $('#known summary').textContent = `很熟的字（${list.length.toLocaleString()}）`;
@@ -223,6 +225,15 @@ $('.chips').addEventListener('click', e => {
   show();
   $('#known p').textContent = `今天會再考 ${word}。`;
   $('#known summary').focus({ preventScroll: true });
+});
+$('#clear').addEventListener('click', () => {
+  if (locked()) return;
+  read();
+  if (!confirm(`看過的 ${Object.keys(state.words).length.toLocaleString()} 個字都會變回沒看過，不能復原。確定要清空嗎？`)) return;
+  [state, past] = [empty(), []];
+  write();
+  home();
+  $('h1').focus({ preventScroll: true });
 });
 $('#go').addEventListener('click', () => {
   if (locked()) return;
