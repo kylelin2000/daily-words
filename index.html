@@ -114,7 +114,7 @@ const BY_WORD = new Map(WORDS.map(w => [w.word, w]));
 
 // 用當地日期換成連續的天數，換日以半夜十二點為準
 const dayOf = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5;
-// 進度：words 是每個字的 [階段, 哪天出現]；count 是 day 那天學了幾個新字，很熟的不算
+// 進度：words 是每個字的 [階段, 哪天出現]；count 是 day 那天看了幾個新字
 const empty = () => ({ v: 2, words: {}, day: 0, count: 0 });
 
 const shuffle = (list, random = Math.random) => {
@@ -124,9 +124,9 @@ const shuffle = (list, random = Math.random) => {
   }
   return list;
 };
-// 從還沒看過的字裡隨機抽 n 個，skip 是已經排進今天的字
-const draw = (state, n, skip = [], random) =>
-  shuffle(WORDS.filter(w => !state.words[w.word] && !skip.includes(w.word)), random).slice(0, n);
+// 從還沒看過的字裡隨機抽 n 個
+const draw = (state, n, random) =>
+  shuffle(WORDS.filter(w => !state.words[w.word]), random).slice(0, n);
 const dueWords = (state, today) => WORDS.filter(w => {
   const p = state.words[w.word];
   return p && p[0] < LEARNED && p[1] <= today;
@@ -287,8 +287,7 @@ function reply(level) {
   past.push({ word, level, old, day, count, queue: [word, ...queue] });
   state.words[word] = answer(old, level, today());
   if (level === FORGOT) queue.splice(6, 0, word);  // 隔幾個字再考一次
-  if (!old && level === EASY) queue.push(...draw(state, 1, queue).map(w => w.word));  // 本來就很熟，補一個新字
-  else if (!old) [state.day, state.count] = [today(), (day === today() ? count : 0) + 1];
+  if (!old) [state.day, state.count] = [today(), (day === today() ? count : 0) + 1];
   write();
   next();
 }

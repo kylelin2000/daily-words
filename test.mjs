@@ -64,14 +64,14 @@ const heavy = plan(s, D + 1);
 assert.deepEqual([heavy.due.length, heavy.fresh], [REVIEWS, 0]);
 assert.equal(heavy.due[0].word, WORDS[79].word);
 
-// 隨機抽字：不重複、不抽看過的、不抽已經排進今天的；常用和少用的字機會一樣
+// 隨機抽字：不重複、不抽看過的；常用和少用的字機會一樣
 let seed = 7;
 const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const got = draw(s, 100, [WORDS[100].word], random).map(w => w.word);
+const got = draw(s, 100, random).map(w => w.word);
 assert.equal(new Set(got).size, 100);
-assert.ok(got.every(w => !s.words[w] && w !== WORDS[100].word));
+assert.ok(got.every(w => !s.words[w]));
 let front = 0;
-for (let i = 0; i < 200; i++) front += draw(empty(), 20, [], random).filter(w => WORDS.indexOf(w) < WORDS.length / 2).length;
+for (let i = 0; i < 200; i++) front += draw(empty(), 20, random).filter(w => WORDS.indexOf(w) < WORDS.length / 2).length;
 assert.ok(front > 1850 && front < 2150, String(front));
 // 學會的不再出現；全部看過就沒有新字
 for (const w of WORDS) s.words[w.word] = [LEARNED, 0];
@@ -92,7 +92,7 @@ for (; d < D + 3000 && !WORDS.every(w => sim.words[w.word]?.[0] === LEARNED); d+
   if (!seenAll && !plan(sim, d).unseen) seenAll = d - D;
   const { due, fresh } = plan(sim, d);
   most = Math.max(most, due.length + fresh);
-  for (const w of [...due, ...draw(sim, fresh, [], random)]) {
+  for (const w of [...due, ...draw(sim, fresh, random)]) {
     const x = random(), level = x < .2 ? FORGOT : x < .35 ? HARD : x < .8 ? GOOD : EASY;
     sim.words[w.word] = answer(sim.words[w.word], level, d);
     if (level === FORGOT) sim.words[w.word] = answer(sim.words[w.word], HARD, d);
