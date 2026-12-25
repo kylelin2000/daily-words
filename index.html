@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>每天學單字</title>
+<meta name="description" content="每天十分鐘，用間隔複習記住最常用的英文單字。免費，不用註冊，進度只留在你的手機裡。">
+<meta name="theme-color" content="#f7f7f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141c22" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234a5a9e'/%3E%3Cpath d='M9 23 16 8l7 15M11.5 18h9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f7f7f3; --bg2: #ebecf5; --line: #b0b5c9; --fg: #22283a; --muted: #565d73;
+  --btn: #4a5a9e; --btn-fg: #fff;  /* 主色：夜空 */
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171f; --bg2: #10142a; --line: #444c66; --fg: #eef0f5; --muted: #a9b0c4; --btn: #a9b8f0; --btn-fg: #141b3a; }
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: linear-gradient(var(--bg), var(--bg2)) no-repeat var(--bg2); color: var(--fg);
+  font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; line-height: 1.6;
+  position: relative; min-height: 100vh; min-height: 100svh; max-width: 480px; margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+h1 { font-size: 1.125rem; text-align: center; letter-spacing: .15em; }
+h1:focus, .word:focus { outline: none; }
+main, section { flex: 1; display: flex; flex-direction: column; }
+.middle { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px 0; text-align: center; }
+.muted { color: var(--muted); font-size: .875rem; }
+.count { font-size: 1.5rem; font-weight: 700; }
+button {
+  width: 100%; min-height: 56px; border: 0; border-radius: 16px; background: var(--btn); color: var(--btn-fg);
+  font: inherit; font-size: 1.125rem; font-weight: 700; cursor: pointer; touch-action: manipulation;
+}
+button.line { background: none; color: var(--btn); border: 2px solid; }
+button.small { width: auto; min-height: 44px; padding: 0 20px; border-radius: 12px; font-size: 1rem; }
+button.text { width: auto; min-height: 44px; padding: 0 8px; background: none; color: var(--muted); font-size: .875rem; font-weight: 400; }
+button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+.group { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.group button { width: 44px; min-height: 44px; border-radius: 12px; }
+.group button:disabled { opacity: .35; cursor: default; }
+.group input {
+  width: 3.5em; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: none; color: inherit;
+  font: inherit; font-size: 1.125rem; text-align: center; -moz-appearance: textfield; appearance: textfield;
+}
+.group input::-webkit-inner-spin-button { display: none; }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+#undo { justify-self: start; }
+#stop { justify-self: end; }
+#sum { white-space: pre-line; }
+.word { font-size: min(2.75rem, 11vw); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.sentence { font-size: 1.25rem; }
+.sentence b { color: var(--btn); }
+.say { align-self: center; }
+.answer { min-height: 7.5em; }  /* 先留好位置，看答案時上面的字不跳動 */
+.meaning { font-size: 1.5rem; font-weight: 700; }
+.pair { display: flex; gap: 12px; }
+details { margin-top: 16px; border-top: 1px solid var(--line); }
+summary { min-height: 44px; padding: 10px 0; color: var(--btn); font-size: .875rem; cursor: pointer; }
+textarea { width: 100%; height: 88px; margin: 12px 0; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 1rem; }
+.version { margin-top: 12px; font-size: .75rem; text-align: center; color: var(--muted); }
+.version a { color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<section id="start">
+<h1 tabindex="-1">每天學單字</h1>
+<div class="middle">
+<p class="count" id="today"></p>
+<div id="pick">
+<div class="group"><button type="button" class="line" id="less" aria-label="前一組">−</button><label>第 <input id="group" type="number" inputmode="numeric" min="1" aria-label="第幾組"> 組</label><button type="button" class="line" id="more" aria-label="後一組">+</button></div>
+<p class="muted" id="range"></p>
+</div>
+</div>
+<button type="button" id="go">開始</button>
+<details><summary>備份與還原</summary>
+<p class="muted">進度只留在這個瀏覽器裡，不會傳送給任何人。清除瀏覽器資料，或換手機時，進度就會不見，可以先複製備份，貼到自己的記事本。</p>
+<p><button type="button" class="line small" id="save" style="margin-top:12px">複製備份</button></p>
+<textarea id="paste" aria-label="貼上備份" placeholder="把備份貼在這裡，再按還原"></textarea>
+<button type="button" class="line small" id="load">還原</button>
+<p class="muted" id="note" role="status"></p>
+</details>
+<p class="version">試用版 160 字　字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
+</section>
+
+<section id="card" hidden>
+<div class="top"><button type="button" class="text" id="undo">‹ 上一個</button><p class="muted" id="left"></p><button type="button" class="text" id="stop">先到這裡</button></div>
+<div class="middle">
+<h2 class="word" lang="en" tabindex="-1"></h2>
+<p class="sentence" lang="en"></p>
+<button type="button" class="line small say">🔊 念一次</button>
+<div class="answer" aria-live="polite"></div>
+</div>
+<button type="button" id="show">看答案</button>
+<div class="pair" id="pair" hidden><button type="button" class="line" id="no">忘了</button><button type="button" id="yes">記得</button></div>
+</section>
+
+<section id="done" hidden>
+<h1 tabindex="-1">今天完成了</h1>
+<div class="middle">
+<p id="sum"></p>
+<div id="ask" hidden><button type="button" class="line small" id="copy">複製今天忘記的字，拿去問 AI</button><p class="muted" id="copied" role="status" style="margin-top:8px"></p></div>
+<div id="remind" hidden><p class="muted">已經兩週沒有備份了。</p><button type="button" class="line small" id="save2">複製備份</button></div>
+</div>
+<button type="button" class="line" id="back">回到開始</button>
+</section>
+</main>
+
+<script src="words.js"></script>
+<!-- 純資料與計算，不碰畫面；test.mjs 會直接取出這一段來測 -->
+<script id="logic">
+const SIZE = 20, REVIEWS = 40;  // 每組幾個字、一次最多複習幾個
+const STEPS = [1, 3, 7, 14, 30, 90];  // 每次記得，隔幾天再出現；走完就算學會
+const KNOWN = 4, LEARNED = STEPS.length;  // 第一次看到就記得，直接從 30 天開始
+const WORDS = TEXTS.split('\n').filter(Boolean).map(row => {
+  const [word, kind, meaning, sentence, chinese] = row.split('|');
+  return { word, kind, meaning, sentence, chinese };
+});
+const BY_WORD = new Map(WORDS.map(w => [w.word, w]));
+const GROUPS = Math.ceil(WORDS.length / SIZE);
+
+// 用當地日期換成連續的天數，換日以半夜十二點為準
+const dayOf = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5;
+// 進度：words 是每個字的 [階段, 哪天出現]；last 是上次學完新字的日子；saved 是上次備份的日子
+const empty = today => ({ v: 1, words: {}, group: 1, last: 0, saved: today });
+
+const unseen = (state, group) => WORDS.slice((group - 1) * SIZE, group * SIZE).filter(w => !state.words[w.word]);
+// 從這一組開始，找第一個還有新字的組；後面都學完了就是 null
+function nextGroup(state, from) {
+  for (let g = from; g <= GROUPS; g++) if (unseen(state, g).length) return g;
+  return null;
+}
+const dueWords = (state, today) => WORDS.filter(w => {
+  const p = state.words[w.word];
+  return p && p[0] < LEARNED && p[1] <= today;
+}).sort((a, b) => state.words[a.word][1] - state.words[b.word][1]);  // 拖最久的先出現
+
+// 今天要做什麼：複習太多時先不給新字；今天的新字學完了，要按「再學一組」才有（extra）
+function plan(state, today, extra) {
+  const due = dueWords(state, today), group = nextGroup(state, state.group);
+  const fresh = group && due.length < REVIEWS && (extra || state.last !== today) ? unseen(state, group) : [];
+  return { due: due.slice(0, REVIEWS), waiting: due.length, group, fresh };
+}
+// 按下「記得」或「忘了」之後，這個字的新進度
+function answer(old, remembered, today) {
+  if (!remembered) return [-1, today];  // 今天稍後再出現
+  const step = old ? old[0] + 1 : KNOWN;
+  return [step, step < LEARNED ? today + STEPS[step] : 0];
+}
+// 今天忘記過、後來記得的字，都會排在明天
+const missed = (state, today) => WORDS.filter(({ word }) => {
+  const p = state.words[word];
+  return p && (p[0] === -1 || p[0] === 0 && p[1] === today + 1);
+});
+const askAI = list => `我正在學這些英文單字：${list.map(w => w.word).join(', ')}
+
+請用這些字寫一篇簡單的英文短文，內容貼近日常生活，每個字至少出現一次並標成粗體。
+短文後面附上繁體中文翻譯，再出三題簡單的問題考我，等我回答後再告訴我對不對。`;
+
+// 讀回備份：格式不對就回傳 null，不認得的字略過
+function parse(text) {
+  let s;
+  try { s = JSON.parse(text); } catch { return null; }
+  if (s?.v !== 1 || !s.words || typeof s.words !== 'object' || Array.isArray(s.words)) return null;
+  const words = Object.fromEntries(Object.entries(s.words).filter(([w, p]) => BY_WORD.has(w)
+    && Array.isArray(p) && p.length === 2 && p.every(Number.isInteger) && p[0] >= -1 && p[0] <= LEARNED));
+  const whole = (n, or) => Number.isInteger(n) && n >= 0 ? n : or;
+  return { v: 1, words, group: Math.min(GROUPS, Math.max(1, whole(s.group, 1))), last: whole(s.last, 0), saved: whole(s.saved, 0) };
+}
+</script>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'daily-words', LOCK = 300;  // 換畫面後短暫不收點擊，避免連點誤按
+const today = () => dayOf(new Date());
+let state, canSave = true, queue = [], past = [], extra = false, lockedUntil = 0, newCount = 0, seen = 0;
+
+function read() {
+  try {
+    const text = localStorage.getItem(KEY);
+    if (text) state = parse(text) ?? state;
+  } catch { canSave = false; }
+  state ??= empty(today());
+}
+function write() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); canSave = true; } catch { canSave = false; }
+}
+const lock = () => { lockedUntil = performance.now() + LOCK; };
+const locked = () => performance.now() < lockedUntil;
+const goTo = id => {
+  for (const s of ['start', 'card', 'done']) $('#' + s).hidden = s !== id;
+  scrollTo(0, 0);
+};
+// 組數寫在網址，進度不見時還能從這一組接著學
+const setGroup = g => {
+  state.group = g;
+  try { history.replaceState(null, '', '#' + g); } catch {}  // 有些預覽視窗不能改網址
+};
+
+function home() {
+  read();
+  const p = plan(state, today(), extra), all = nextGroup(state, 1) === null;
+  if (p.group) setGroup(p.group);
+  goTo('start');
+  $('#today').textContent = !canSave ? '這個瀏覽器無法保存進度'
+    : p.due.length && p.fresh.length ? `複習 ${p.due.length} 個，新字 ${p.fresh.length} 個`
+    : p.due.length ? `先複習 ${p.due.length} 個` : p.fresh.length ? `新字 ${p.fresh.length} 個` : all ? '所有的字都看過了' : '今天完成了';
+  $('#pick').hidden = !p.group;
+  $('#group').value = state.group;
+  $('#group').max = GROUPS;
+  $('#less').disabled = state.group <= 1;
+  $('#more').disabled = state.group >= GROUPS;
+  const words = WORDS.slice((state.group - 1) * SIZE, state.group * SIZE);
+  $('#range').textContent = `共 ${GROUPS} 組，這組從 ${words[0].word} 到 ${words.at(-1).word}`;
+  const more = !p.due.length && !p.fresh.length;
+  $('#go').textContent = more ? '再學一組' : '開始';
+  $('#go').hidden = more && !p.group;
+  $('#go').classList.toggle('line', more);
+}
+function choose(g) {
+  if (!Number.isInteger(g)) return home();
+  setGroup(Math.min(GROUPS, Math.max(1, g)));
+  // 選到已經學完的組，會自動跳到後面第一個有新字的組；往前按時則往前找
+  write();
+  home();
+}
+$('#less').addEventListener('click', () => {
+  let g = state.group - 1;
+  while (g > 1 && !unseen(state, g).length) g--;
+  if (unseen(state, g).length) choose(g);
+});
+$('#more').addEventListener('click', () => choose(state.group + 1));
+$('#group').addEventListener('change', e => choose(e.target.valueAsNumber));
+
+$('#go').addEventListener('click', () => {
+  if (locked()) return;
+  read();
+  let p = plan(state, today(), extra);
+  if (!p.due.length && !p.fresh.length) p = plan(state, today(), extra = true);
+  queue = [...p.due, ...p.fresh].map(w => w.word);
+  newCount = p.fresh.length;
+  past = [];
+  seen = 0;
+  if (!queue.length) return home();
+  goTo('card');
+  next();
+});
+
+function next() {
+  if (!queue.length) return finish();
+  const { word, sentence } = BY_WORD.get(queue[0]);
+  $('.word').textContent = word;
+  const at = sentence.toLowerCase().search(new RegExp(`\\b${word}`)), end = at + sentence.slice(at).match(/^[\w'-]+/)[0].length;
+  $('.sentence').replaceChildren(sentence.slice(0, at), Object.assign(document.createElement('b'), { textContent: sentence.slice(at, end) }), sentence.slice(end));
+  $('.answer').replaceChildren();
+  $('#left').textContent = `還有 ${queue.length} 個`;
+  $('#undo').style.visibility = past.length ? '' : 'hidden';
+  $('#show').hidden = false;
+  $('#pair').hidden = true;
+  $('.word').focus({ preventScroll: true });
+  lock();
+}
+$('#show').addEventListener('click', () => {
+  if (locked()) return;
+  const { meaning, kind, chinese } = BY_WORD.get(queue[0]);
+  $('.answer').innerHTML = `<p class="meaning">${meaning}</p><p class="muted">${kind}</p><p>${chinese}</p>`;
+  $('#show').hidden = true;
+  $('#pair').hidden = false;
+  lock();
+});
+function reply(remembered) {
+  if (locked()) return;
+  const word = queue[0];
+  past.push({ word, old: state.words[word], queue: [...queue], group: state.group, last: state.last });
+  state.words[word] = answer(state.words[word], remembered, today());
+  queue.shift();
+  if (!remembered) queue.splice(6, 0, word);  // 隔幾個字再考一次
+  if (newCount && !unseen(state, state.group).length && state.last !== today()) state.last = today();
+  write();
+  next();
+}
+$('#yes').addEventListener('click', () => reply(true));
+$('#no').addEventListener('click', () => reply(false));
+$('#undo').addEventListener('click', () => {
+  const p = past.pop();
+  if (!p || locked()) return;
+  if (p.old) state.words[p.word] = p.old; else delete state.words[p.word];
+  [queue, state.group, state.last] = [p.queue, p.group, p.last];
+  write();
+  next();
+});
+$('#stop').addEventListener('click', () => { extra = false; home(); });
+
+function finish() {
+  extra = false;
+  const list = missed(state, today()), g = nextGroup(state, state.group), left = dueWords(state, today()).length;
+  if (g) setGroup(g);
+  write();
+  goTo('done');
+  $('#sum').textContent = (list.length ? `有 ${list.length} 個字忘記過，明天會再出現。\n` : '每個字都記得。\n')
+    + (left ? `還有 ${left} 個要複習，可以再做一輪。` : g ? `下次從第 ${g} 組開始。` : '');
+  $('#ask').hidden = !list.length;
+  $('#copied').textContent = '';
+  $('#remind').hidden = today() - state.saved < 14;
+  $('#done h1').textContent = left ? '這一輪完成了' : '今天完成了';
+  $('#done h1').focus({ preventScroll: true });
+  lock();
+}
+$('#back').addEventListener('click', () => { if (!locked()) { home(); lock(); } });
+
+async function copyText(text, button) {
+  const label = button.dataset.label ??= button.textContent;
+  try { await navigator.clipboard.writeText(text); } catch { return false; }
+  button.textContent = '已複製';
+  setTimeout(() => { button.textContent = label; }, 2000);
+  return true;
+}
+$('#copy').addEventListener('click', async e => {
+  const text = askAI(missed(state, today()));
+  $('#copied').textContent = await copyText(text, e.target) ? '貼到 AI 就可以開始。' : text;  // 不能自動複製時，直接顯示文字
+});
+async function backup(button) {
+  const old = state.saved;
+  state.saved = today();
+  const text = JSON.stringify(state);
+  if (await copyText(text, button)) { write(); return true; }
+  state.saved = old;
+  return text;
+}
+$('#save').addEventListener('click', async e => {
+  const done = await backup(e.target);
+  if (done === true) return void ($('#note').textContent = '請貼到自己的記事本保存。');
+  $('#paste').value = done;
+  $('#paste').select();
+  $('#note').textContent = '無法自動複製，請長按上面選取的文字來複製。';
+});
+$('#save2').addEventListener('click', async e => {
+  if (await backup(e.target) !== true) { home(); $('details').open = true; $('#save').click(); }
+});
+$('#load').addEventListener('click', () => {
+  const s = parse($('#paste').value.trim());
+  if (!s) return void ($('#note').textContent = '這不是完整的備份，請重新貼上。');
+  const n = Object.keys(s.words).length;
+  if (Object.keys(state.words).length && !confirm(`用備份裡的 ${n} 個字，取代現在的進度？`)) return;
+  state = s;
+  write();
+  $('#paste').value = '';
+  home();
+  $('#note').textContent = `已還原 ${n} 個字的進度。`;
+});
+
+// 朗讀：用瀏覽器內建的聲音，不支援就不顯示
+if (window.speechSynthesis) $('.say').addEventListener('click', () => {
+  const { word, sentence } = BY_WORD.get(queue[0]);
+  speechSynthesis.cancel();
+  speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(`${word}. ${sentence}`), { lang: 'en-US', rate: .9 }));
+}); else $('.say').hidden = true;
+
+// 隔天回到同一個頁面時，重新算今天要做的
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#start').hidden) home(); });
+
+read();
+const linked = Number(location.hash.slice(1));
+if (Number.isInteger(linked) && linked >= 1 && linked <= GROUPS && !Object.keys(state.words).length) state.group = linked;  // 有進度時以進度為準，舊書籤不會倒退
+write();
+home();
+</script>
+</body>
+</html>
