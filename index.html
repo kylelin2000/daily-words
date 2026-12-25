@@ -52,16 +52,18 @@ button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus
 #undo { justify-self: start; }
 #stop { justify-self: end; }
 #sum { white-space: pre-line; }
-.word { font-size: min(2.75rem, 11vw); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.word { font-size: min(2.75rem, 10vw); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .sentence { font-size: 1.25rem; }
 .sentence b { color: var(--btn); }
 .say { align-self: center; }
-.answer { min-height: 7.5em; }  /* 先留好位置，看答案時上面的字不跳動 */
+.answer { min-height: 10em; }  /* 先留好位置，看答案時上面的字不跳動 */
 .meaning { font-size: 1.5rem; font-weight: 700; }
+.answer a { display: inline-block; padding: 10px 8px; color: var(--btn); font-size: .875rem; }
 .pair { display: flex; gap: 12px; }
 details { margin-top: 16px; border-top: 1px solid var(--line); }
 summary { min-height: 44px; padding: 10px 0; color: var(--btn); font-size: .875rem; cursor: pointer; }
 textarea { width: 100%; height: 88px; margin: 12px 0; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 1rem; }
+textarea::placeholder { color: var(--muted); opacity: 1; }
 .version { margin-top: 12px; font-size: .75rem; text-align: center; color: var(--muted); }
 .version a { color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -76,6 +78,7 @@ textarea { width: 100%; height: 88px; margin: 12px 0; padding: 8px; border: 1px 
 <div id="pick">
 <div class="group"><button type="button" class="line" id="less" aria-label="前一組">−</button><label>第 <input id="group" type="number" inputmode="numeric" min="1" aria-label="第幾組"> 組</label><button type="button" class="line" id="more" aria-label="後一組">+</button></div>
 <p class="muted" id="range"></p>
+<p class="muted" id="hint">覺得太簡單，就把組數改大一點。</p>
 </div>
 </div>
 <button type="button" id="go">開始</button>
@@ -86,7 +89,7 @@ textarea { width: 100%; height: 88px; margin: 12px 0; padding: 8px; border: 1px 
 <button type="button" class="line small" id="load">還原</button>
 <p class="muted" id="note" role="status"></p>
 </details>
-<p class="version">試用版 160 字　字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
+<p class="version">共 2,809 字　字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
 </section>
 
 <section id="card" hidden>
@@ -112,7 +115,7 @@ textarea { width: 100%; height: 88px; margin: 12px 0; padding: 8px; border: 1px 
 </section>
 </main>
 
-<script src="words.js"></script>
+<script src="words.js?v=2"></script>  <!-- 改字表時把數字加一，手機才不會讀到舊的 -->
 <!-- 純資料與計算，不碰畫面；test.mjs 會直接取出這一段來測 -->
 <script id="logic">
 const SIZE = 20, REVIEWS = 40;  // 每組幾個字、一次最多複習幾個
@@ -128,12 +131,15 @@ const GROUPS = Math.ceil(WORDS.length / SIZE);
 // 用當地日期換成連續的天數，換日以半夜十二點為準
 const dayOf = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5;
 // 進度：words 是每個字的 [階段, 哪天出現]；last 是上次學完新字的日子；saved 是上次備份的日子
-const empty = today => ({ v: 1, words: {}, group: 1, last: 0, saved: today });
+const empty = today => ({ v: 2, words: {}, group: 1, last: 0, saved: today });
 
 const unseen = (state, group) => WORDS.slice((group - 1) * SIZE, group * SIZE).filter(w => !state.words[w.word]);
-// 從這一組開始，找第一個還有新字的組；後面都學完了就是 null
+// 從這一組開始，找第一個還有新字的組；後面都學完了就從頭找，全部學完是 null
 function nextGroup(state, from) {
-  for (let g = from; g <= GROUPS; g++) if (unseen(state, g).length) return g;
+  for (let i = 0; i < GROUPS; i++) {
+    const g = (from - 1 + i) % GROUPS + 1;
+    if (unseen(state, g).length) return g;
+  }
   return null;
 }
 const dueWords = (state, today) => WORDS.filter(w => {
@@ -167,11 +173,12 @@ const askAI = list => `我正在學這些英文單字：${list.map(w => w.word).
 function parse(text) {
   let s;
   try { s = JSON.parse(text); } catch { return null; }
-  if (s?.v !== 1 || !s.words || typeof s.words !== 'object' || Array.isArray(s.words)) return null;
+  if (![1, 2].includes(s?.v) || !s.words || typeof s.words !== 'object' || Array.isArray(s.words)) return null;
   const words = Object.fromEntries(Object.entries(s.words).filter(([w, p]) => BY_WORD.has(w)
     && Array.isArray(p) && p.length === 2 && p.every(Number.isInteger) && p[0] >= -1 && p[0] <= LEARNED));
   const whole = (n, or) => Number.isInteger(n) && n >= 0 ? n : or;
-  return { v: 1, words, group: Math.min(GROUPS, Math.max(1, whole(s.group, 1))), last: whole(s.last, 0), saved: whole(s.saved, 0) };
+  const old = s.v === 1 && Object.keys(words).length ? 80 : 0;  // 試用版的第 1 組，是現在的第 81 組
+  return { v: 2, words, group: Math.min(GROUPS, Math.max(1, whole(s.group, 1) + old)), last: whole(s.last, 0), saved: whole(s.saved, 0) };
 }
 </script>
 
@@ -218,6 +225,7 @@ function home() {
   $('#more').disabled = state.group >= GROUPS;
   const words = WORDS.slice((state.group - 1) * SIZE, state.group * SIZE);
   $('#range').textContent = `共 ${GROUPS} 組，這組從 ${words[0].word} 到 ${words.at(-1).word}`;
+  $('#hint').hidden = Object.keys(state.words).length > 0;
   const more = !p.due.length && !p.fresh.length;
   $('#go').textContent = more ? '再學一組' : '開始';
   $('#go').hidden = more && !p.group;
@@ -256,7 +264,8 @@ function next() {
   if (!queue.length) return finish();
   const { word, sentence } = BY_WORD.get(queue[0]);
   $('.word').textContent = word;
-  const at = sentence.toLowerCase().search(new RegExp(`\\b${word}`)), end = at + sentence.slice(at).match(/^[\w'-]+/)[0].length;
+  const find = tail => sentence.search(new RegExp(`\\b${word}${tail}`, 'i')), exact = find('\\b');
+  const at = exact < 0 ? find('') : exact, end = at + sentence.slice(at).match(/^[\w'-]+/)[0].length;
   $('.sentence').replaceChildren(sentence.slice(0, at), Object.assign(document.createElement('b'), { textContent: sentence.slice(at, end) }), sentence.slice(end));
   $('.answer').replaceChildren();
   $('#left').textContent = `還有 ${queue.length} 個`;
@@ -268,8 +277,9 @@ function next() {
 }
 $('#show').addEventListener('click', () => {
   if (locked()) return;
-  const { meaning, kind, chinese } = BY_WORD.get(queue[0]);
-  $('.answer').innerHTML = `<p class="meaning">${meaning}</p><p class="muted">${kind}</p><p>${chinese}</p>`;
+  const { word, meaning, kind, chinese } = BY_WORD.get(queue[0]), [first, ...others] = meaning.split('；');
+  $('.answer').innerHTML = `<p class="meaning">${first}</p><p class="muted">${kind}${others.length ? `　其他意思：${others.join('；')}` : ''}</p><p>${chinese}</p>
+<a href="https://www.oxfordlearnersdictionaries.com/search/english/?q=${word}" target="_blank" rel="noopener">看牛津字典的完整解釋 ↗</a>`;
   $('#show').hidden = true;
   $('#pair').hidden = false;
   lock();

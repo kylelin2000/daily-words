@@ -9,15 +9,15 @@ const { SIZE, REVIEWS, WORDS, GROUPS, dayOf, empty, nextGroup, dueWords, plan, a
   new Function(`${logic}; return { ${names} };`)();
 
 // 字表：不重複，五欄都有，例句裡真的有這個字，標點完整
-assert.equal(WORDS.length % SIZE, 0);
+assert.deepEqual([WORDS.length, GROUPS], [2809, 141]);
 assert.equal(new Set(WORDS.map(w => w.word)).size, WORDS.length);
-const KINDS = ['名詞', '動詞', '形容詞', '副詞', '代名詞', '介系詞', '連接詞', '限定詞', '數詞', '助動詞', '感嘆詞'];
+const KINDS = ['名詞', '動詞', '形容詞', '副詞', '代名詞', '介系詞', '連接詞', '限定詞', '數詞', '助動詞', '感嘆詞', '冠詞'];
 for (const w of WORDS) {
-  assert.match(w.word, /^[a-z]+$/);
+  assert.match(w.word, /^([a-z]+|I)$/);
   assert.ok(KINDS.includes(w.kind), w.word);
-  assert.match(w.meaning, /^[\u4e00-\u9fff]/, w.word);
+  assert.match(w.meaning, /^[（…\u4e00-\u9fff][^,;|]*(?<!；)$/, w.word);
   assert.match(w.sentence, /^[A-Z][\x20-\x7e]+[.?!]"?$/, w.word);
-  assert.match(w.sentence.toLowerCase(), new RegExp(`\\b${w.word}`), w.word);
+  assert.match(w.sentence, new RegExp(`\\b${w.word}`, 'i'), w.word);
   assert.ok(w.sentence.split(' ').length <= 12, w.word);
   assert.match(w.chinese, /[\u4e00-\u9fff].*[。？！」）]$/, w.word);
 }
@@ -50,6 +50,10 @@ WORDS.slice(20, 80).forEach((w, i) => { s.words[w.word] = [1, D - i]; });
 const heavy = plan(s, D + 1);
 assert.deepEqual([heavy.due.length, heavy.waiting, heavy.fresh.length], [REVIEWS, 80, 0]);
 assert.equal(heavy.due[0].word, WORDS[79].word);
+// 後面的組都看過了，會回到前面還沒看過的組
+const skip = empty(D);
+for (const w of WORDS.slice(80 * SIZE)) skip.words[w.word] = [6, 0];
+assert.deepEqual([nextGroup(skip, 81), nextGroup(skip, 141), nextGroup(skip, 5)], [1, 1, 5]);
 // 學會的不再出現；全部看過就沒有下一組
 for (const w of WORDS) s.words[w.word] = [6, 0];
 assert.deepEqual([dueWords(s, D + 999).length, nextGroup(s, 1)], [0, null]);
@@ -58,8 +62,9 @@ assert.deepEqual([dueWords(s, D + 999).length, nextGroup(s, 1)], [0, null]);
 let seed = 7;
 const lucky = () => (seed = seed * 16807 % 2147483647) / 2147483647 > .2;
 const sim = empty(D);
-let most = 0, d = D;
-for (; d < D + 800 && !(nextGroup(sim, 1) === null && WORDS.every(w => sim.words[w.word][0] === 6)); d++) {
+let most = 0, d = D, read1 = 0;
+for (; d < D + 3000 && !(nextGroup(sim, 1) === null && WORDS.every(w => sim.words[w.word][0] === 6)); d++) {
+  if (!read1 && nextGroup(sim, 1) === null) read1 = d - D;
   const { due, fresh } = plan(sim, d);
   most = Math.max(most, due.length + fresh.length);
   for (const w of [...due, ...fresh]) {
@@ -68,15 +73,20 @@ for (; d < D + 800 && !(nextGroup(sim, 1) === null && WORDS.every(w => sim.words
   }
   if (fresh.length) sim.last = d;
 }
-assert.ok(d < D + 800);
+assert.ok(d < D + 3000);
 assert.ok(most <= REVIEWS + SIZE);
 
 // 備份：還原後一模一樣；壞掉的、不認得的都不會弄亂進度
-const kept = { ...empty(D), words: { soft: [2, D + 7], hat: [-1, D] }, group: 3, last: D };
+const kept = { ...empty(D), words: { soft: [2, D + 7], hat: [-1, D], I: [6, 0] }, group: 3, last: D };
 assert.deepEqual(parse(JSON.stringify(kept)), kept);
-for (const bad of ['', 'hello', '[]', '{}', '{"v":2,"words":{}}', '{"v":1,"words":[]}', 'null']) assert.equal(parse(bad), null, bad);
+for (const bad of ['', 'hello', '[]', '{}', '{"v":3,"words":{}}', '{"v":1,"words":[]}', 'null']) assert.equal(parse(bad), null, bad);
 assert.deepEqual(parse('{"v":1,"words":{"soft":[1,5],"zzz":[1,5],"hat":"x","row":[9,5]},"group":999}'),
-  { v: 1, words: { soft: [1, 5] }, group: GROUPS, last: 0, saved: 0 });
+  { v: 2, words: { soft: [1, 5] }, group: GROUPS, last: 0, saved: 0 });
+// 試用版的進度：第 3 組變成第 83 組，學過的字不變；還沒開始學的從頭開始
+assert.equal(WORDS[80 * SIZE].word, 'soft');
+assert.deepEqual(parse('{"v":1,"words":{"soft":[4,9]},"group":3,"last":7,"saved":8}'),
+  { v: 2, words: { soft: [4, 9] }, group: 83, last: 7, saved: 8 });
+assert.equal(parse('{"v":1,"words":{},"group":1}').group, 1);
 
-assert.match(askAI(WORDS.slice(0, 2)), /^我正在學這些英文單字：soft, row\n/);
-console.log(`全部通過（${WORDS.length} 個字，模擬 ${d - D} 天學完，一天最多 ${most} 個）`);
+assert.match(askAI(WORDS.slice(0, 2)), /^我正在學這些英文單字：the, be\n/);
+console.log(`全部通過（${WORDS.length} 個字，模擬 ${read1} 天看完、${d - D} 天全部學會，一天最多 ${most} 個）`);
