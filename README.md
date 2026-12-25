@@ -10,6 +10,7 @@
 - 隔了 90 天還是「記得」或「很熟」，就算學會，不再出現。
 - 單字下面是 KK 音標（美式），點一下就會念出來。
 - 首頁最下面的「很熟的字」列出已經隔到 90 天和不再出現的字。點一個，今天就會再考。
+- 答案有中文意思、簡單的英文解釋和例句翻譯，都是同一個意思。
 - 答案下方有牛津字典的連結，可以看更多例句和其他詞性。
 - 每按一次就會存好，可以隨時關掉，下次接著學。
 - 一次最多複習 40 個；累積到 40 個以上時，先複習，不給新字。
@@ -27,5 +28,5 @@
 ## 授權
 
 - 程式：[MIT](LICENSE)
-- 字表：[CC BY-SA 4.0](LICENSE-words)。單字與順序來自 [NGSL 1.2](https://www.newgeneralservicelist.com/new-general-service-list)（Browne, Culligan & Phillips）；中文與例句為自行撰寫。
+- 字表：[CC BY-SA 4.0](LICENSE-words)。單字與順序來自 [NGSL 1.2](https://www.newgeneralservicelist.com/new-general-service-list)（Browne, Culligan & Phillips）；英文解釋改作自 NGSL 官方的簡易英文解釋，依例句的意思挑選，一半以上重寫過；中文與例句由 AI 撰寫，沒有經過老師校對。
 - 音標：改作自 [CMU 發音辭典](LICENSE-cmudict)，轉成 KK 音標，並依例句挑選念法。

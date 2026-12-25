@@ -8,7 +8,7 @@ const names = 'NEW, REVIEWS, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, em
 const { NEW, REVIEWS, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, known, askAI, parse } =
   new Function(`${logic}; return { ${names} };`)();
 
-// 字表：不重複，六欄都有，例句裡真的有這個字，標點完整；音標只用 KK 符號，兩個音節以上剛好一個重音
+// 字表：不重複，七欄都有，例句裡真的有這個字，標點完整；英文解釋不超過 60 個字元；音標只用 KK 符號，兩個音節以上剛好一個重音
 assert.equal(WORDS.length, 2809);
 assert.equal(new Set(WORDS.map(w => w.word)).size, WORDS.length);
 const KINDS = ['名詞', '動詞', '形容詞', '副詞', '代名詞', '介系詞', '連接詞', '限定詞', '數詞', '助動詞', '感嘆詞', '冠詞'];
@@ -21,6 +21,9 @@ for (const w of WORDS) {
   assert.ok(w.sentence.split(' ').length <= 12, w.word);
   assert.match(w.sound, /^[ɑæʌəɔaɛɝɚeɪiʊuobdfghjklmnprstvwzðŋʃʒθˋˏ]+$/, w.word);
   assert.doesNotMatch(w.sound, /[ˋˏ]$|a(?![ɪʊ])/, w.word);
+  assert.match(w.english, /^(?=[a-z(\d]|Saturday )[^|<>`&]{4,60}$/, w.word);
+  assert.match(w.english, /^[\x20-\x7e]+$/, w.word);
+  if (w.kind === '動詞') assert.match(w.english, /^(\([^)]+\) |used )?to |^used to /, w.word);
   const vowels = w.sound.match(/a[ɪʊ]|ɔɪ|[ɑæʌəɔɛɝɚeɪiʊuo]/g).length;
   assert.equal(w.sound.split('ˋ').length - 1, vowels > 1 ? 1 : 0, w.word);
   assert.match(w.chinese, /[\u4e00-\u9fff].*[。？！」）]$/, w.word);

@@ -53,7 +53,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 .sentence b { color: var(--key); }
 .say { align-self: center; }
 .say:disabled { border: 0; color: var(--muted); }
-.answer { min-height: 10em; }  /* 先留好位置，看答案時上面的字不跳動 */
+.answer { min-height: 13em; }  /* 先留好位置，看答案時上面的字不跳動 */
+@media (max-height: 600px) { .middle { gap: 8px; padding: 4px 0; } }  /* 矮的手機縮小空隙，不用捲動 */
+.answer p { text-wrap: balance; }
 .meaning { font-size: 1.5rem; font-weight: 700; }
 .answer a { display: inline-block; padding: 10px 8px; color: var(--btn); font-size: .875rem; }
 details { margin-top: 12px; border-top: 1px solid var(--line); }
@@ -81,7 +83,7 @@ summary { padding: 12px 0; color: var(--btn); font-size: .875rem; cursor: pointe
 <p class="muted" role="status"></p>
 <div class="chips" lang="en"></div>
 </details>
-<p class="version">進度只留在這個瀏覽器裡，換手機就會從頭開始。<button type="button" id="clear">清空記錄</button><br>字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
+<p class="version">進度只留在這個瀏覽器裡，換手機就會從頭開始。<button type="button" id="clear">清空記錄</button><br>單字和解釋：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0，有改寫）<br>中文和例句由 AI 撰寫</p>
 </section>
 
 <section id="card" hidden>
@@ -100,15 +102,15 @@ summary { padding: 12px 0; color: var(--btn); font-size: .875rem; cursor: pointe
 
 </main>
 
-<script src="words.js?v=4"></script>  <!-- 改字表時把數字加一，手機才不會讀到舊的 -->
+<script src="words.js?v=5"></script>  <!-- 改字表時把數字加一，手機才不會讀到舊的 -->
 <!-- 純資料與計算，不碰畫面；test.mjs 會直接取出這一段來測 -->
 <script id="logic">
 const NEW = 20, REVIEWS = 40;  // 一天幾個新字、一次最多複習幾個
 const STEPS = [1, 3, 7, 14, 30, 90], LAST = STEPS.length - 1, LEARNED = STEPS.length;  // 隔幾天再出現；走完就算學會
 const [FORGOT, HARD, GOOD, EASY] = [0, 1, 2, 3];  // 四個按鈕
 const WORDS = TEXTS.split('\n').filter(Boolean).map(row => {
-  const [word, kind, meaning, sentence, chinese, sound] = row.split('|');
-  return { word, kind, meaning, sentence, chinese, sound };
+  const [word, kind, meaning, sentence, chinese, sound, english] = row.split('|');
+  return { word, kind, meaning, sentence, chinese, sound, english };
 });
 const BY_WORD = new Map(WORDS.map(w => [w.word, w]));
 
@@ -273,8 +275,8 @@ function next() {
 }
 $('#show').addEventListener('click', () => {
   if (locked()) return;
-  const { word, meaning, kind, chinese } = BY_WORD.get(queue[0]), [first, ...others] = meaning.split('；');
-  $('.answer').innerHTML = `<p class="meaning">${first}</p><p class="muted">${kind}${others.length ? `　其他意思：${others.join('；')}` : ''}</p><p>${chinese}</p>
+  const { word, meaning, kind, chinese, english } = BY_WORD.get(queue[0]), [first, ...others] = meaning.split('；');
+  $('.answer').innerHTML = `<p class="meaning">${first}</p><p class="muted">${kind}${others.length ? `　其他意思：${others.join('；')}` : ''}</p><p lang="en">${english}</p><p>${chinese}</p>
 <a href="https://www.oxfordlearnersdictionaries.com/search/english/?q=${word}" target="_blank" rel="noopener">牛津字典 ↗</a>`;
   $('#show').hidden = true;
   $('#rate').hidden = false;
