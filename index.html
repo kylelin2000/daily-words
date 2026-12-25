@@ -79,9 +79,8 @@ summary { padding: 12px 0; color: var(--btn); font-size: .875rem; cursor: pointe
 <summary></summary>
 <p class="muted" role="status"></p>
 <div class="chips" lang="en"></div>
-<button type="button" class="line small" id="reset">全部重來</button>
 </details>
-<p class="version">進度只留在這個瀏覽器裡，清除瀏覽器資料或換手機，就會從頭開始。<br>字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
+<p class="version">進度只留在這個瀏覽器裡，換手機就會從頭開始。<br>字表：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0）</p>
 </section>
 
 <section id="card" hidden>
@@ -136,12 +135,12 @@ const dueWords = (state, today) => WORDS.filter(w => {
 function plan(state, today) {
   const due = dueWords(state, today), unseen = WORDS.length - Object.keys(state.words).length;
   const left = Math.max(0, NEW - (state.day === today ? state.count : 0));
-  return { due: due.slice(0, REVIEWS), waiting: due.length, fresh: due.length < REVIEWS ? Math.min(left, unseen) : 0, unseen };
+  return { due: due.slice(0, REVIEWS), fresh: due.length < REVIEWS ? Math.min(left, unseen) : 0, unseen };
 }
 // 按下按鈕之後，這個字的新進度。忘了：今天再考，之後當成新字；有點難：隔一樣久；記得：隔更久；很熟：直接隔 90 天，新字就不再出現
 function answer(old, level, today) {
-  if (level === FORGOT) return [-1, today];
-  const now = old && old[0] >= 0 ? old[0] : 0;
+  if (level === FORGOT) return [0, today];
+  const now = old ? old[0] : 0;
   const step = level === HARD ? now : now === LAST || !old && level === EASY ? LEARNED : level === EASY ? LAST : now + 1;
   return [step, step < LEARNED ? today + STEPS[step] : 0];
 }
@@ -162,7 +161,8 @@ function parse(text) {
   try { s = JSON.parse(text); } catch { return null; }
   if (![1, 2].includes(s?.v) || !s.words || typeof s.words !== 'object' || Array.isArray(s.words)) return null;
   const words = Object.fromEntries(Object.entries(s.words).filter(([w, p]) => BY_WORD.has(w)
-    && Array.isArray(p) && p.length === 2 && p.every(Number.isInteger) && p[0] >= -1 && p[0] <= LEARNED));
+    && Array.isArray(p) && p.length === 2 && p.every(Number.isInteger) && p[0] >= -1 && p[0] <= LEARNED)
+    .map(([w, [step, day]]) => [w, [Math.max(0, step), day]]));  // 舊版用 -1 記「忘了」
   const whole = (n, or) => Number.isInteger(n) && n >= 0 ? n : or;
   return { v: 2, words, day: whole(s.day, whole(s.last, 0)), count: whole(s.count, NEW) };
 }
@@ -223,15 +223,6 @@ $('.chips').addEventListener('click', e => {
   show();
   $('#known p').textContent = `今天會再考 ${word}。`;
   $('#known summary').focus({ preventScroll: true });
-});
-$('#reset').addEventListener('click', () => {
-  if (locked()) return;
-  read();
-  const list = known(state);
-  if (!confirm(`這 ${list.length.toLocaleString()} 個字會變回沒看過，之後再隨機出現。確定要全部重來嗎？`)) return;
-  for (const word of list) delete state.words[word];
-  write();
-  home();
 });
 $('#go').addEventListener('click', () => {
   if (locked()) return;

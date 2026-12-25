@@ -43,7 +43,7 @@ assert.deepEqual(gaps, [3, 7, 14, 30, 90]);
 assert.deepEqual(p, [LEARNED, 0]);
 const labels = old => all.map(level => when(old, level)).join(' ');
 assert.equal(labels(undefined), '今天 明天 3 天後 不再出現');
-assert.equal(labels([-1, D]), '今天 明天 3 天後 90 天後');
+assert.deepEqual(answer([4, D], FORGOT, D), [0, D]);
 assert.equal(labels([0, D]), '今天 明天 3 天後 90 天後');
 assert.equal(labels([2, D]), '今天 7 天後 14 天後 90 天後');
 assert.equal(labels([4, D]), '今天 30 天後 90 天後 90 天後');
@@ -61,7 +61,7 @@ assert.deepEqual(amount(D + 1), [8, NEW]);
 // 積了太多：只給 40 個，拖最久的先出現，先不給新字
 WORDS.slice(20, 80).forEach((w, i) => { s.words[w.word] = [1, D - i]; });
 const heavy = plan(s, D + 1);
-assert.deepEqual([heavy.due.length, heavy.waiting, heavy.fresh], [REVIEWS, 68, 0]);
+assert.deepEqual([heavy.due.length, heavy.fresh], [REVIEWS, 0]);
 assert.equal(heavy.due[0].word, WORDS[79].word);
 
 // 隨機抽字：不重複、不抽看過的、不抽已經排進今天的；常用和少用的字機會一樣
@@ -78,7 +78,7 @@ for (const w of WORDS) s.words[w.word] = [LEARNED, 0];
 assert.deepEqual([dueWords(s, D + 999).length, plan(s, D + 999).fresh, draw(s, 20).length], [0, 0, 0]);
 
 // 很熟的字：隔到 90 天和不再出現的都列出來；點了今天就會再考
-const k = { ...empty(), words: { soft: [5, D + 90], hat: [LEARNED, 0], row: [4, D + 30], I: [-1, D] } };
+const k = { ...empty(), words: { soft: [5, D + 90], hat: [LEARNED, 0], row: [4, D + 30], I: [0, D] } };
 assert.deepEqual(known(k), ['hat', 'soft']);
 k.words.hat = [0, D];
 assert.deepEqual(known(k), ['soft']);
@@ -102,9 +102,10 @@ assert.ok(d < D + 3000);
 assert.ok(most <= REVIEWS + NEW);
 
 // 讀回進度：一模一樣；壞掉的、不認得的都不會弄亂進度
-const kept = { ...empty(), words: { soft: [2, D + 7], hat: [-1, D], I: [LEARNED, 0] }, day: D, count: 5 };
+const kept = { ...empty(), words: { soft: [2, D + 7], hat: [0, D], I: [LEARNED, 0] }, day: D, count: 5 };
 assert.deepEqual(parse(JSON.stringify(kept)), kept);
 for (const bad of ['', 'hello', '[]', '{}', '{"v":3,"words":{}}', '{"v":1,"words":[]}', 'null']) assert.equal(parse(bad), null, bad);
+assert.deepEqual(parse('{"v":2,"words":{"hat":[-1,9]},"day":9,"count":1}').words, { hat: [0, 9] });  // 舊版的「忘了」
 // 舊版分組的進度：學過的字不變，今天學過一組就算今天學完
 assert.deepEqual(parse('{"v":2,"words":{"soft":[1,5],"zzz":[1,5],"hat":"x","row":[9,5]},"group":83,"last":7,"saved":8}'),
   { v: 2, words: { soft: [1, 5] }, day: 7, count: NEW });
