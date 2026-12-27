@@ -57,6 +57,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 @media (max-height: 600px) { .middle { gap: 8px; padding: 4px 0; } }  /* 矮的手機縮小空隙，不用捲動 */
 .answer p { text-wrap: balance; }
 .meaning { font-size: 1.5rem; font-weight: 700; }
+.english { margin-top: 8px; color: var(--muted); font-size: .875rem; }
 .answer a { display: inline-block; padding: 10px 8px; color: var(--btn); font-size: .875rem; }
 details { margin-top: 12px; border-top: 1px solid var(--line); }
 summary { padding: 12px 0; color: var(--btn); font-size: .875rem; cursor: pointer; }
@@ -88,7 +89,7 @@ summary { padding: 12px 0; color: var(--btn); font-size: .875rem; cursor: pointe
 <input id="find" type="search" lang="en" aria-label="找字" placeholder="找字，例如 ab" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
 <div class="chips" lang="en"></div>
 </details>
-<p class="version">進度只留在這個瀏覽器裡，換手機就會從頭開始。<button type="button" id="clear">清空記錄</button><br>單字和解釋：<a href="https://www.newgeneralservicelist.com/new-general-service-list" target="_blank" rel="noopener">NGSL 1.2</a>（CC BY-SA 4.0，有改寫）<br>中文和例句由 AI 撰寫</p>
+<p class="version">進度只留在這個瀏覽器裡。<button type="button" id="clear">清空記錄</button><br>單字來自 NGSL，中文和例句由 AI 撰寫。<a href="https://github.com/kylelin2000/daily-words#授權" target="_blank" rel="noopener">來源與授權</a></p>
 </section>
 
 <section id="card" hidden>
@@ -291,7 +292,7 @@ function next() {
 $('#show').addEventListener('click', () => {
   if (locked()) return;
   const { word, meaning, kind, chinese, english } = BY_WORD.get(queue[0]), [first, ...others] = meaning.split('；');
-  $('.answer').innerHTML = `<p class="meaning">${first}</p><p class="muted">${kind}${others.length ? `　其他意思：${others.join('；')}` : ''}</p><p lang="en">${english}</p><p>${chinese}</p>
+  $('.answer').innerHTML = `<p class="meaning">${first}</p><p class="muted">${kind}${others.length ? `　其他意思：${others.join('；')}` : ''}</p><p>${chinese}</p><p class="english" lang="en">${english}</p>
 <a href="https://www.oxfordlearnersdictionaries.com/search/english/?q=${word}" target="_blank" rel="noopener">牛津字典 ↗</a>`;
   $('#show').hidden = true;
   $('#rate').hidden = false;
