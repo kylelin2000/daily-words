@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const logic = read('words.js') + read('index.html').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
-const names = 'NEW, REVIEWS, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, known, askAI, parse';
-const { NEW, REVIEWS, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, known, askAI, parse } =
+const names = 'NEW, REVIEWS, RECENT, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, known, pick, askAI, parse';
+const { NEW, REVIEWS, RECENT, LEARNED, WORDS, FORGOT, HARD, GOOD, EASY, dayOf, empty, draw, dueWords, plan, answer, when, known, pick, askAI, parse } =
   new Function(`${logic}; return { ${names} };`)();
 
 // 字表：不重複，七欄都有，例句裡真的有這個字，標點完整；英文解釋不超過 60 個字元；音標只用 KK 符號，兩個音節以上剛好一個重音
@@ -43,7 +43,7 @@ let p, day = D;
 const gaps = [];
 while (p?.[0] !== LEARNED) { const q = answer(p, GOOD, day); if (q[0] < LEARNED) gaps.push(q[1] - day); p = q; day = q[1]; }
 assert.deepEqual(gaps, [3, 7, 14, 30, 90]);
-assert.deepEqual(p, [LEARNED, 0]);
+assert.deepEqual(p, [LEARNED, day]);
 const labels = old => all.map(level => when(old, level)).join(' ');
 assert.equal(labels(undefined), '今天 明天 3 天後 不再出現');
 assert.deepEqual(answer([4, D], FORGOT, D), [0, D]);
@@ -82,7 +82,15 @@ assert.deepEqual([dueWords(s, D + 999).length, plan(s, D + 999).fresh, draw(s, 2
 
 // 很熟的字：隔到 90 天和不再出現的都列出來；點了今天就會再考
 const k = { ...empty(), words: { soft: [5, D + 90], hat: [LEARNED, 0], row: [4, D + 30], I: [0, D] } };
-assert.deepEqual(known(k), ['hat', 'soft']);
+assert.deepEqual(known(k), ['soft', 'hat']);  // 舊版沒記日期的排最後
+
+// 最近變熟的在前面；沒打字只列 20 個，打字就從全部裡找開頭相同的
+const many = { ...empty(), words: { ...Object.fromEntries(WORDS.map(w => [w.word, [LEARNED, 0]])), soil: [5, D + 90], above: answer([5, D], GOOD, D - 1), hat: [LEARNED, D - 2] } };
+assert.deepEqual(known(many).slice(0, 4), ['soil', 'above', 'hat', 'a']);
+assert.equal(pick(known(many), '').length, RECENT);
+assert.deepEqual(pick(known(many), 'ab'), WORDS.map(w => w.word).filter(w => w.startsWith('ab')).sort());
+assert.ok(pick(known(many), 'i').includes('I'));
+assert.deepEqual(pick(known(many), 'zzz'), []);
 k.words.hat = [0, D];
 assert.deepEqual(known(k), ['soft']);
 assert.ok(dueWords(k, D).some(w => w.word === 'hat'));
